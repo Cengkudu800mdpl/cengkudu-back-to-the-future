@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CENGKUDU AGENT - Panen to COD</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#0f1f0f;color:#fff;padding:16px}
+.header{text-align:center;padding:20px 0}
+.header h1{font-size:28px;letter-spacing:1px}
+.header h1 span{color:#ffb400}
+.header p{opacity:.8;font-size:13px;margin-top:6px}
+.box{background:#1c2b1c;border:1px solid #3a5a3a;border-radius:16px;padding:16px;margin:12px 0}
+.box h3{color:#ffb400;margin-bottom:10px;font-size:15px}
+input{width:100%;padding:14px;border-radius:12px;border:0;font-size:16px;margin-bottom:10px;color:#000}
+button{width:100%;padding:14px;border:0;border-radius:12px;background:#ffb400;font-weight:bold;font-size:16px;cursor:pointer}
+.result{background:#fff;color:#000;border-radius:12px;padding:14px;line-height:1.7;font-size:14px;white-space:pre-wrap}
+.tag{display:inline-block;background:#ffb400;color:#000;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:bold;margin:4px 4px 0 0}
+.small{font-size:12px;opacity:.7;margin-top:8px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="header">
+<h1>CENGKUDU <span>AGENT</span></h1>
+<p>Panen to COD • 1 Omongan = Stok + Harga + Chat Jualan Jalan</p>
+<div><span class="tag">PANEN</span><span class="tag">STOK</span><span class="tag">HARGA</span><span class="tag">COD</span></div>
+</div>
+
+<div class="box">
+<h3>🎤 1. PETANI NGOMONG / KETIK DI SINI</h3>
+<input id="inputPanen" value="Panen 7 KG Blok C" placeholder="Contoh: Panen 7 KG Blok C">
+<button onclick="jalankanAgent()">JALANKAN AGENT ➜</button>
+<p class="small">Coba ganti: "Panen 10 KG Blok A" atau "Panen 5 KG Blok B" lalu pencet tombol.</p>
+</div>
+
+<div class="box">
+<h3>📦 2. HASIL AGENT - LANGSUNG JADI</h3>
+<div id="hasil" class="result">Belum jalan. Pencet JALANKAN AGENT di atas.</div>
+</div>
+
+<div class="box">
+<h3>💬 3. CHAT COD - TINGGAL COPY</h3>
+<div id="chatCOD" class="result">Chat COD akan muncul di sini setelah agent jalan.</div>
+<button onclick="copyChat()" style="margin-top:10px;background:#fff">COPY CHAT COD</button>
+</div>
+
+<div class="box">
+<h3>🧾 4. BATCH QR</h3>
+<div id="qr" class="result">QR Batch: -</div>
+<p class="small">Di versi demo ini, Batch ID-nya jadi kode batch. Di versi kacamata nanti, ini jadi QR beneran yang bisa di-scan pembeli buat liat asal kebunnya.</p>
+</div>
+
+<script>
+// STOK AWAL - Ini yang dihitung Agent
+let stok = { "BLOK A": 12, "BLOK B": 8, "BLOK C": 15 };
+let HARGA_PER_KG = 15000; // Harga cherry per KG, bisa loe ganti
+let totalPanenHariIni = 0;
+
+function jalankanAgent(){
+  let teks = document.getElementById('inputPanen').value.toUpperCase();
+  // 1. BACA OMONGAN: cari angka KG + BLOK
+  let kg = parseInt(teks.match(/(\d+)\s*KG/)?.[1] || 0);
+  let blok = teks.match(/BLOK\s*([ABC])/)?.[1] || "C";
+  let namaBlok = "BLOK " + blok;
+
+  if(kg === 0){
+    document.getElementById('hasil').innerText = "Gak kedengeran KG-nya, Jendral. Coba ketik: Panen 7 KG Blok C";
+    return;
+  }
+
+  // 2. UPDATE STOK BLOK
+  stok[namaBlok] = (stok[namaBlok] || 0) + kg;
+  totalPanenHariIni += kg;
+
+  // 3. HITUNG HARGA OTOMATIS
+  let totalHarga = kg * HARGA_PER_KG;
+
+  // 4. BIKIN BATCH ID
+  let batchId = "CKD-" + namaBlok.replace(" ","") + "-" + Date.now().toString().slice(-5);
+
+  // 5. TAMPILIN HASIL 4 APP SEKALIGUS
+  document.getElementById('hasil').innerText =
+  "✅ CATAT PANEN: " + kg + " KG dari " + namaBlok + " kecatet\n" +
+  "✅ BLOK KEBUN: Stok " + namaBlok + " sekarang = " + stok[namaBlok] + " KG\n" +
+  "   Stok semua: Blok A=" + stok["BLOK A"] + " KG, Blok B=" + stok["BLOK B"] + " KG, Blok C=" + stok["BLOK C"] + " KG\n" +
+  "✅ HARGA: " + kg + " KG x Rp " + HARGA_PER_KG.toLocaleString('id-ID') + " = Rp " + totalHarga.toLocaleString('id-ID') + "\n" +
+  "✅ PETANI: Dicatet atas nama Supriyanto - Cengkudu 800 MDPL";
+
+  document.getElementById('qr').innerText = "Batch ID: " + batchId + "\nAsal: " + namaBlok + " - Cengkudu 800 MDPL\nIsi: " + kg + " KG\nStatus: Siap COD";
+
+  // 6. BIKIN CHAT COD OTOMATIS
+  let chat = "Halo Kak, Ready Stock Cengkudu 800 MDPL ☕\n" +
+  "Baru panen hari ini: " + kg + " KG dari " + namaBlok + "\n" +
+  "Stok total ready: " + totalPanenHariIni + " KG\n" +
+  "Harga: Rp " + HARGA_PER_KG.toLocaleString('id-ID') + " / KG\n" +
+  "Total " + kg + " KG = Rp " + totalHarga.toLocaleString('id-ID') + "\n" +
+  "Batch: " + batchId + "\n" +
+  "Mau COD sekarang? Bisa langsung saya siapkan.";
+  document.getElementById('chatCOD').innerText = chat;
+}
+
+function copyChat(){
+  let t = document.getElementById('chatCOD').innerText;
+  navigator.clipboard.writeText(t);
+  alert("Chat COD udah ke-copy, Jendral. Tinggal paste ke WA pembeli.");
+}
+</script>
+</body>
+</html>
