@@ -1,19 +1,183 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CENGKUDU GLOBAL</title>
+<title>CENGKUDU.OS - Global Coffee Farm Agent</title>
 <style>
-  body { font-family: sans-serif; background: #050810; color: white; text-align: center; padding: 40px 20px; }
-  h1 { font-size: 32px; letter-spacing: 3px; }
-  p { opacity: 0.8; }
-  a { color: #00e5ff; }
+  *{box-sizing:border-box;font-family:system-ui,Arial}
+  body{margin:0;background:#0f2417;color:#fff;padding:16px}
+  .card{background:#1a3a28;border:1px solid #c9a87c;border-radius:16px;padding:16px;margin-bottom:14px}
+  h1{margin:0;font-size:24px} h1 span{color:#7ddb8a}
+  .muted{color:#b7d6bd;font-size:13px}
+  .badge{display:inline-block;background:#2e7d4f;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700}
+  input,select,button{width:100%;padding:13px;border-radius:12px;border:none;font-size:15px;margin-top:10px}
+  input,select{background:#0f2417;color:#fff;border:1px solid #4a6b57}
+  button{background:#2e7d4f;color:#fff;font-weight:800;cursor:pointer}
+  button:disabled{opacity:.5}
+  #trace{background:#0a1f12;border-radius:12px;padding:12px;font-size:13px;line-height:1.7;min-height:140px;white-space:pre-wrap}
+  .agents{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .agent{background:#0a1f12;border:1px solid #3a5a45;border-radius:12px;padding:10px;text-align:center;font-size:12px}
+  .agent b{display:block;font-size:13px}
+  #log{font-size:12px;color:#b7d6bd;white-space:pre-wrap}
+  .approve{background:#e8b64c;color:#111}
+  .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center}
+  .stats div{background:#0a1f12;border-radius:12px;padding:10px}
+  .stats b{font-size:18px}
 </style>
 </head>
 <body>
-  <h1>CENGKUDU GLOBAL</h1>
-  <p>Back to the Future - Coffee Farmers Banyumas 800mdpl</p>
-  <p><a href="index.html">← Balik ke Home</a></p>
+
+<div class="card">
+  <h1>☕ CENG<span>KUDU</span>.OS</h1>
+  <p class="muted">Global Coffee Farm Multi-Agent System</p>
+  <span class="badge">ZYRELYX GLOBAL AI HACKATHON • DEC 1-7, 2026</span>
+  <p class="muted">Architecture: Orchestrator → Planner → Tools → Validator → Human Approval</p>
+</div>
+
+<div class="card">
+  <b>INVENTORY - Inspectable State</b><br><br>
+  <div class="stats">
+    <div>Block A<br><b id="sA">0 KG</b></div>
+    <div>Block B<br><b id="sB">0 KG</b></div>
+    <div>Block C<br><b id="sC">0 KG</b></div>
+  </div>
+  <p class="muted">Price: <b>$2.00 / KG</b> • Currency: USD • Unit: KG</p>
+</div>
+
+<div class="card">
+  <b>AGENT TRACE - Live Reasoning</b>
+  <div id="trace">Idle. Enter a harvest command below.</div>
+  <input id="cmd" value="Harvest 7 KG Block C">
+  <select id="lang"><option value="en">Output Language: English</option><option value="id">Output Language: Indonesian</option></select>
+  <button onclick="runAgent()">▶ RUN ORCHESTRATOR</button>
+</div>
+
+<div class="card">
+  <b>SUB-AGENTS</b><br><br>
+  <div class="agents">
+    <div class="agent"><b>🧠 Planner Agent</b><span id="ag1">idle</span></div>
+    <div class="agent"><b>🧰 Inventory Tool Agent</b><span id="ag2">idle</span></div>
+    <div class="agent"><b>💬 Message Draft Agent</b><span id="ag3">idle</span></div>
+  </div>
+</div>
+
+<div class="card">
+  <b>RESULT</b>
+  <p id="result">-</p>
+  <p id="batch">-</p>
+  <p id="draft">-</p>
+  <button class="approve" id="approveBtn" disabled onclick="approve()">✅ APPROVE & EXPORT MESSAGE</button>
+  <button onclick="copyDraft()">📋 Copy Draft</button>
+  <button onclick="resetAll()" style="background:#8b2e2e">🗑 Reset Demo</button>
+</div>
+
+<div class="card">
+  <b>HISTORY</b>
+  <div id="history">No history yet.</div>
+</div>
+
+<div class="card">
+  <b>AUDIT LOGS</b>
+  <div id="log">-</div>
+</div>
+
+<script>
+let stock = {"Block A":0,"Block B":0,"Block C":0};
+let history = [];
+let PRICE = 2.00;
+let draftMsg = "";
+let logs = [];
+
+function addTrace(t){ document.getElementById('trace').textContent += "\n" + t; }
+function addLog(t){ logs.push(new Date().toLocaleTimeString('en-US')+" - "+t); document.getElementById('log').textContent = logs.join("\n"); }
+function renderStock(){
+  document.getElementById('sA').innerText = stock["Block A"] + " KG";
+  document.getElementById('sB').innerText = stock["Block B"] + " KG";
+  document.getElementById('sC').innerText = stock["Block C"] + " KG";
+  document.getElementById('history').innerHTML = history.length===0 ? "No history yet." : history.slice().reverse().map(h=>"<div>"+h+"</div>").join("");
+}
+
+function tool_validate(text){
+  const m = text.match(/(\d+)\s*KG/i);
+  const b = text.match(/Block\s*([ABC])/i);
+  if(!m) return {ok:false, error:"KG not found. Example: Harvest 7 KG Block C"};
+  if(parseInt(m[1])<=0) return {ok:false, error:"KG must be > 0"};
+  return {ok:true, kg:parseInt(m[1]), block:"Block " + (b?b[1].toUpperCase():"C")};
+}
+function tool_update_stock(block, kg){
+  const before = stock[block];
+  stock[block] += kg;
+  return {before, after: stock[block]};
+}
+function tool_price(kg){ return {unit: PRICE, total: kg * PRICE}; }
+function tool_draft(block, kg, lang){
+  if(lang==="id") return `Panen hari ini: ${kg} KG ${block}. Stok ${block} sekarang ${stock[block]} KG. Harga $${PRICE}/KG.`;
+  return `Today's harvest: ${kg} KG from ${block}. Current stock in ${block}: ${stock[block]} KG. Price $${PRICE}/KG. Ready for buyer confirmation.`;
+}
+
+function runAgent(){
+  const cmd = document.getElementById('cmd').value;
+  const lang = document.getElementById('lang').value;
+  document.getElementById('trace').textContent = "";
+  document.getElementById('approveBtn').disabled = true;
+  document.getElementById('ag1').textContent = "working...";
+  document.getElementById('ag2').textContent = "waiting...";
+  document.getElementById('ag3').textContent = "waiting...";
+
+  addTrace("THINK: Goal = " + cmd);
+  addLog("THINK goal=" + cmd);
+  addTrace("PLAN: 1.Validate 2.Update inventory 3.Calculate price 4.Draft message");
+  document.getElementById('ag1').textContent = "plan done ✓";
+
+  const v = tool_validate(cmd);
+  if(!v.ok){
+    addTrace("OBSERVE: FAILED - " + v.error);
+    addTrace("ADAPT: Stop. Inventory not changed.");
+    document.getElementById('result').innerText = v.error;
+    document.getElementById('ag1').textContent = "failed";
+    addLog("FAILED validate: " + v.error);
+    return;
+  }
+  addTrace("ACT: Tool validate -> ok, kg=" + v.kg + ", block=" + v.block);
+
+  document.getElementById('ag2').textContent = "working...";
+  const u = tool_update_stock(v.block, v.kg);
+  addTrace("ACT: Tool update_stock(" + v.kg + ")");
+  addTrace("OBSERVE: " + v.block + " " + u.before + " -> " + u.after + " KG • success ✓");
+  addLog("update_stock " + v.block + " " + u.before + " -> " + u.after);
+
+  const p = tool_price(v.kg);
+  const batchId = "CKD-" + v.block.replace(" ","") + "-" + Date.now().toString().slice(-5);
+  addTrace("ACT: Tool check_price -> $" + p.unit + " / KG");
+  addTrace("ADAPT: Price locked. Batch created: " + batchId);
+  document.getElementById('ag2').textContent = "done ✓";
+
+  document.getElementById('ag3').textContent = "working...";
+  draftMsg = tool_draft(v.block, v.kg, lang);
+  addTrace("ACT: Tool draft_message -> draft created, PENDING APPROVAL");
+  addTrace("ADAPT: Waiting for Human Approval. Message NOT sent automatically.");
+  document.getElementById('result').innerText = "Harvest " + v.kg + " KG " + v.block + " recorded. Total value: $" + p.total.toFixed(2);
+  document.getElementById('batch').innerText = "Batch: " + batchId + " • Language: " + lang;
+  document.getElementById('draft').innerText = draftMsg;
+  document.getElementById('ag3').textContent = "pending approval";
+  document.getElementById('approveBtn').disabled = false;
+  history.push(new Date().toLocaleString('en-US') + " - " + v.kg + " KG " + v.block + " - Batch " + batchId);
+  addLog("draft created, waiting approval");
+  renderStock();
+}
+
+function approve(){
+  addTrace("HUMAN APPROVAL: Approved by operator -> message exported");
+  addLog("approved");
+  navigator.clipboard.writeText(draftMsg);
+  alert("Approved! Draft copied. You can paste it to any buyer channel.");
+  document.getElementById('approveBtn').disabled = true;
+  document.getElementById('ag3').textContent = "approved ✓";
+}
+function copyDraft(){ navigator.clipboard.writeText(document.getElementById('draft').innerText); alert("Draft copied!"); }
+function resetAll(){ stock={"Block A":0,"Block B":0,"Block C":0}; history=[]; renderStock(); document.getElementById('trace').textContent="Idle."; }
+renderStock();
+</script>
 </body>
 </html>
