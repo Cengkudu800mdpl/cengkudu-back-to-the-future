@@ -31,8 +31,13 @@
 <div class="card">
   <h1>☕ CENG<span>KUDU</span>.OS</h1>
   <p class="muted">Global Coffee Farm Multi-Agent System</p>
-  <span class="badge"> • </span>
   <p class="muted">Architecture: Orchestrator → Planner → Tools → Validator → Human Approval</p>
+</div>
+
+<div class="card" style="display:flex;gap:8px">
+<button onclick="window.scrollTo({top:0,behavior:'smooth'})">Global Overview</button>
+<button onclick="document.getElementById('trace').scrollIntoView({behavior:'smooth'})">Harvest & Traceability</button>
+<button onclick="document.getElementById('result').scrollIntoView({behavior:'smooth'})">Agent & Market Coordination</button>
 </div>
 
 <div class="card">
@@ -73,11 +78,6 @@
 </div>
 
 <div class="card">
-  <b>HISTORY</b>
-  <div id="history">No history yet.</div>
-</div>
-
-<div class="card">
   <b>AUDIT LOGS</b>
   <div id="log">-</div>
 </div>
@@ -95,7 +95,7 @@ function renderStock(){
   document.getElementById('sA').innerText = stock["Block A"] + " KG";
   document.getElementById('sB').innerText = stock["Block B"] + " KG";
   document.getElementById('sC').innerText = stock["Block C"] + " KG";
-  document.getElementById('history').innerHTML = history.length===0 ? "No history yet." : history.slice().reverse().map(h=>"<div>"+h+"</div>").join("");
+  /* history dimatikan biar tidak error */
 }
 
 function tool_validate(text){
